@@ -2,6 +2,12 @@ security:
     password_hashers:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
+    # Hiérarchie des rôles : chaque rôle hérite des rôles inférieurs
+    role_hierarchy:
+        ROLE_MODERATOR:   ROLE_USER
+        ROLE_ADMIN:       ROLE_MODERATOR
+        ROLE_SUPER_ADMIN: ROLE_ADMIN
+
     providers:
         app_user_provider:
             entity:
@@ -29,11 +35,32 @@ security:
             jwt: ~
 
     access_control:
-        - { path: ^/api/login,          roles: PUBLIC_ACCESS }
-        - { path: ^/api/register,       roles: PUBLIC_ACCESS }
-        - { path: ^/api/resolve-email,  roles: PUBLIC_ACCESS }
-        - { path: ^/api/me,             roles: IS_AUTHENTICATED_FULLY }
-        - { path: ^/api,                roles: IS_AUTHENTICATED_FULLY }
+        # Public
+        - { path: ^/api/login,           roles: PUBLIC_ACCESS }
+        - { path: ^/api/register,        roles: PUBLIC_ACCESS }
+        - { path: ^/api/resolve-email,   roles: PUBLIC_ACCESS }
+        - { path: ^/api/resources$,      roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/resources/\d+$,  roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/categories,      roles: PUBLIC_ACCESS, methods: [GET] }
+
+        # Citoyen connecté
+        - { path: ^/api/me,              roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/api/resources/upload, roles: ROLE_USER }
+        - { path: ^/api/favorites,       roles: ROLE_USER }
+        - { path: ^/api/comments,        roles: ROLE_USER, methods: [POST] }
+        - { path: ^/api/user-resources,  roles: ROLE_USER }
+
+        # Modérateur
+        - { path: ^/api/moderation,      roles: ROLE_MODERATOR }
+
+        # Administrateur
+        - { path: ^/api/admin,           roles: ROLE_ADMIN }
+
+        # Super-administrateur
+        - { path: ^/api/super-admin,     roles: ROLE_SUPER_ADMIN }
+
+        # Tout le reste nécessite une authentification
+        - { path: ^/api,                 roles: IS_AUTHENTICATED_FULLY }
 
 when@test:
     security:

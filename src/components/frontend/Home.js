@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import "./styles/home.css";
 import { getHomeMessage } from "../../services/api.js";
+import { imageUrl, videoUrl } from "../../services/media.js";
 
 // Composant filtre réutilisable
 function FilterDropdown({ language, filters, onChange }) {
@@ -181,7 +182,7 @@ export default function Home() {
             {[1, 2, 3, 4].map((item) => (
               <div className="video-card" key={item}>
                 <video
-                  src={`/videos/video${item}.mp4`}
+                  src={videoUrl(`video${item}.mp4`)}
                   controls
                   className="video"
                 />
@@ -208,7 +209,7 @@ export default function Home() {
             {[1, 2, 3, 4].map((item) => (
               <div className="photo-card" key={item}>
                 <img
-                  src={`/images/photo${item}.jpg`}
+                  src={imageUrl(`photo${item}.jpg`)}
                   className="photo"
                   alt={`photo ${item}`}
                 />
