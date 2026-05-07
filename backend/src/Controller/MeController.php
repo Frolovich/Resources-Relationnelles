@@ -17,16 +17,27 @@ class MeController extends AbstractController
             return $this->json(['error' => 'Not authenticated'], 401);
         }
 
+        // Compter les commentaires en attente sur les ressources de l'utilisateur
+        $pendingComments = 0;
+        foreach ($user->getResources() as $resource) {
+            foreach ($resource->getComments() as $comment) {
+                if ($comment->getStatus()->value === 'pending') {
+                    $pendingComments++;
+                }
+            }
+        }
+
         return $this->json([
-            'id'           => $user->getId(),
-            'email'        => $user->getEmail(),
-            'name'         => $user->getName(),
-            'surname'      => $user->getSurname(),
-            'nickname'     => $user->getNickname(),
-            'city'         => $user->getCity(),
-            'roles'        => $user->getRoles(),
-            'registeredAt' => $user->getRegisteredAt()?->format('Y-m-d H:i:s'),
-            'birthdate'    => $user->getBirthdate()?->format('Y-m-d'),
+            'id'              => $user->getId(),
+            'email'           => $user->getEmail(),
+            'name'            => $user->getName(),
+            'surname'         => $user->getSurname(),
+            'nickname'        => $user->getNickname(),
+            'city'            => $user->getCity(),
+            'roles'           => $user->getRoles(),
+            'registeredAt'    => $user->getRegisteredAt()?->format('Y-m-d H:i:s'),
+            'birthdate'       => $user->getBirthdate()?->format('Y-m-d'),
+            'pendingComments' => $pendingComments,
         ]);
     }
 }

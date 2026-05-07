@@ -74,7 +74,7 @@ export default function ResourcePage() {
     const headers = { Accept: "application/json" };
     if (token) headers.Authorization = `Bearer ${token}`;
 
-    fetch(`${API}/resources/${id}`, { headers })
+    fetch(`${API}/public/resources/${id}`, { headers })
       .then((res) => {
         if (res.status === 401) {
           setError("restricted");

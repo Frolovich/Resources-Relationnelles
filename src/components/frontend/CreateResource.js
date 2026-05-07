@@ -68,9 +68,10 @@ export default function CreateResource() {
       navigate("/login");
       return;
     }
-    fetch(`${API}/categories`, { headers: { Accept: "application/json" } })
+    fetch(`${API}/categories`, { headers: { Accept: "application/ld+json" } })
       .then((r) => r.json())
-      .then((data) => setCategories(data["hydra:member"] || data || []));
+      .then((data) => setCategories(data["member"] || data["hydra:member"] || []))
+      .catch(() => setCategories([]));
   }, []);
 
   const handleChange = (e) => {
@@ -113,20 +114,28 @@ export default function CreateResource() {
       fd.append("category_id", formData.categoryId);
       fd.append("restreint", formData.restreint ? "1" : "0");
 
+      console.log("Uploading to:", `${API}/resources/upload`);
+      console.log("Token:", token ? "present" : "missing");
+      console.log("File:", file?.name, file?.size, file?.type);
+      console.log("Category:", formData.categoryId);
+
       const res = await fetch(`${API}/resources/upload`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: fd,
       });
 
+      console.log("Response status:", res.status);
       const data = await res.json();
+      console.log("Response data:", data);
+
       if (res.ok) {
-        alert(t.success);
-        navigate("/account");
+        navigate("/my-resources");
       } else {
         setSubmitError(data.error || t.error);
       }
-    } catch {
+    } catch (err) {
+      console.error("Upload error:", err);
       setSubmitError(t.error);
     } finally {
       setLoading(false);

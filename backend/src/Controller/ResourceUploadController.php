@@ -18,6 +18,12 @@ use App\Entity\User;
 
 class ResourceUploadController extends AbstractController
 {
+    private string $projectDir;
+
+    public function __construct(string $projectDir)
+    {
+        $this->projectDir = $projectDir;
+    }
     // Types MIME autorisés
     private const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     private const ALLOWED_VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/ogg'];
@@ -77,13 +83,15 @@ class ResourceUploadController extends AbstractController
         $filename  = uniqid('media_', true) . '.' . $extension;
 
         // Chemin de destination sur le serveur NGINX
-        $mediaPath  = $_ENV['MEDIA_PATH'] ?? '../nginx/media';
-        $subFolder  = $isImage ? 'images' : 'videos';
-        $targetDir  = realpath(__DIR__ . '/../../') . '/' . $mediaPath . '/' . $subFolder;
+        $subFolder = $isImage ? 'images' : 'videos';
+        // projectDir = backend/ → on remonte d'un niveau pour atteindre nginx/media
+        $targetDir = dirname($this->projectDir) . DIRECTORY_SEPARATOR . 'nginx' . DIRECTORY_SEPARATOR . 'media' . DIRECTORY_SEPARATOR . $subFolder;
 
         // Créer le dossier si nécessaire
         if (!is_dir($targetDir)) {
-            mkdir($targetDir, 0755, true);
+            if (!mkdir($targetDir, 0755, true)) {
+                return $this->json(['error' => 'Cannot create media directory: ' . $targetDir], Response::HTTP_INTERNAL_SERVER_ERROR);
+            }
         }
 
         // Déplacer le fichier
@@ -94,23 +102,26 @@ class ResourceUploadController extends AbstractController
         }
 
         // Créer l'entité Resource
-        $resource = new Resource();
-        $resource->setUser($user);
-        $resource->setCategory($category);
-        $resource->setDescription($description);
-        $resource->setContent($filename); // nom du fichier stocké
-        $resource->setType($isImage ? ResourceType::PHOTO : ResourceType::VIDEO);
-        $resource->setStatus(ResourceStatus::PENDING); // en attente de modération
-        $resource->setRestreint((bool) $restreint);
+        try {
+            $resource = new Resource();
+            $resource->setUser($user);
+            $resource->setCategory($category);
+            $resource->setDescription($description);
+            $resource->setContent($filename);
+            $resource->setType($isImage ? ResourceType::PHOTO : ResourceType::VIDEO);
+            $resource->setStatus(ResourceStatus::PENDING);
+            $resource->setRestreint((bool) $restreint);
 
-        // Créer les statistiques associées
-        $statistique = new Statistique();
-        $statistique->setResource($resource);
-        $resource->setStatistique($statistique);
+            $statistique = new Statistique();
+            $statistique->setResource($resource);
+            $resource->setStatistique($statistique);
 
-        $em->persist($resource);
-        $em->persist($statistique);
-        $em->flush();
+            $em->persist($resource);
+            $em->persist($statistique);
+            $em->flush();
+        } catch (\Exception $e) {
+            return $this->json(['error' => 'Database error: ' . $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
 
         // URL publique via NGINX
         $publicUrl = "http://localhost:8080/{$subFolder}/{$filename}";

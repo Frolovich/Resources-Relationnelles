@@ -10,11 +10,11 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 
-#[Route('/api/resources')]
+#[Route('/api/public/resources')]
 class ResourceController extends AbstractController
 {
-    // GET /api/resources — liste publique des ressources publiées
-    #[Route('', name: 'api_resources_list', methods: ['GET'])]
+    // GET /api/public/resources — liste publique des ressources publiées
+    #[Route('', name: 'api_public_resources_list', methods: ['GET'])]
     public function list(
         Request $request,
         ResourceRepository $resourceRepository,
@@ -78,8 +78,8 @@ class ResourceController extends AbstractController
         return $this->json($data);
     }
 
-    // GET /api/resources/{id} — détail d'une ressource
-    #[Route('/{id}', name: 'api_resource_show', methods: ['GET'])]
+    // GET /api/public/resources/{id} — détail d'une ressource
+    #[Route('/{id}', name: 'api_public_resource_show', methods: ['GET'])]
     public function show(
         int $id,
         Request $request,

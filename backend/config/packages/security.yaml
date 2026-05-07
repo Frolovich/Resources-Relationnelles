@@ -36,15 +36,15 @@ security:
 
     access_control:
         # Public
-        - { path: ^/api/login,           roles: PUBLIC_ACCESS }
-        - { path: ^/api/register,        roles: PUBLIC_ACCESS }
-        - { path: ^/api/resolve-email,   roles: PUBLIC_ACCESS }
-        - { path: ^/api/resources$,      roles: PUBLIC_ACCESS, methods: [GET] }
-        - { path: ^/api/resources/\d+$,  roles: PUBLIC_ACCESS, methods: [GET] }
-        - { path: ^/api/categories,      roles: PUBLIC_ACCESS, methods: [GET] }
+        - { path: ^/api/login,                roles: PUBLIC_ACCESS }
+        - { path: ^/api/register,             roles: PUBLIC_ACCESS }
+        - { path: ^/api/resolve-email,        roles: PUBLIC_ACCESS }
+        - { path: ^/api/public/resources,     roles: PUBLIC_ACCESS }
+        - { path: ^/api/categories,           roles: PUBLIC_ACCESS, methods: [GET] }
 
         # Citoyen connecté
         - { path: ^/api/me,              roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/api/my-resources,    roles: IS_AUTHENTICATED_FULLY }
         - { path: ^/api/resources/upload, roles: ROLE_USER }
         - { path: ^/api/favorites,       roles: ROLE_USER }
         - { path: ^/api/comments,        roles: ROLE_USER, methods: [POST] }
