@@ -43,7 +43,6 @@ Set-Location "$root\backend"
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "php -S localhost:8000 -t public" -WindowStyle Normal
 Write-Host "      API      : http://localhost:8000/api" -ForegroundColor Green
 
-# Attendre que Symfony soit prêt
 Start-Sleep -Seconds 2
 
 # ========================

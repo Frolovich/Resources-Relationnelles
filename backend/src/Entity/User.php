@@ -90,6 +90,15 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?\DateTimeInterface $deletedAt = null;
 
     // ========================
+    // PASSWORD RESET
+    // ========================
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $resetToken = null;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTimeInterface $resetTokenExpiresAt = null;
+
+    // ========================
     // RGPD CONSENTS
     // ========================
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
@@ -382,4 +391,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
         return $this->comments;
     }
+
+    public function getResetToken(): ?string { return $this->resetToken; }
+    public function setResetToken(?string $token): static { $this->resetToken = $token; return $this; }
+    public function getResetTokenExpiresAt(): ?\DateTimeInterface { return $this->resetTokenExpiresAt; }
+    public function setResetTokenExpiresAt(?\DateTimeInterface $date): static { $this->resetTokenExpiresAt = $date; return $this; }
 }

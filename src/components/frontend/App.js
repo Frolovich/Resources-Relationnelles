@@ -19,6 +19,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Signup />} />
         <Route path="/forgot" element={<Forgot />} />
+        <Route path="/reset-password" element={<Forgot />} />
         <Route path="/account" element={<Account />} />
         <Route path="/resource/:id" element={<ResourcePage />} />
         <Route path="/resource/create" element={<CreateResource />} />

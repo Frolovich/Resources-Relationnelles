@@ -12,62 +12,59 @@ export default function CreateResource() {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
-
-  const [formData, setFormData] = useState({
-    description: "",
-    categoryId: "",
-    restreint: false,
-  });
+  const [submitSuccess, setSubmitSuccess] = useState(null);
+  const [formData, setFormData] = useState({ description: "", categoryId: "", restreint: false });
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
-
   const token = localStorage.getItem("token");
 
   const t = {
     fr: {
-      title: "Créer une ressource",
-      back: "← Retour",
-      description: "Description",
-      descriptionHint: "Décrivez votre ressource en quelques mots.",
-      category: "Catégorie",
-      selectCategory: "Sélectionner une catégorie",
-      file: "Fichier (image ou vidéo)",
-      fileHint: "Formats acceptés : jpg, png, webp, gif, mp4, webm. Max 200 Mo.",
-      restreint: "Contenu restreint (réservé aux membres connectés)",
-      submit: "Publier pour validation",
-      saveDraft: "Enregistrer en brouillon",
-      required: "Champ obligatoire",
-      fileRequired: "Veuillez sélectionner un fichier.",
-      success: "Ressource soumise pour validation !",
-      error: "Erreur lors de la soumission.",
-      loginRequired: "Vous devez être connecté pour créer une ressource.",
+      title: "Créer une ressource", back: "← Retour",
+      description: "Description", descriptionHint: "Décrivez votre ressource en quelques mots.",
+      category: "Catégorie", selectCategory: "Sélectionner une catégorie",
+      file: "Fichier (image ou vidéo)", fileHint: "Formats : jpg, png, webp, gif, mp4, webm. Max 200 Mo.",
+      restreint: "Contenu restreint (membres connectés uniquement)",
+      submit: "Publier pour validation", uploading: "Envoi en cours...",
+      required: "Champ obligatoire", fileRequired: "Veuillez sélectionner un fichier.",
+      loginRequired: "Vous devez être connecté.",
+      successTitle: "Ressource soumise avec succès !",
+      successPending: "Votre ressource est en attente de modération.",
+      successType: "Type", successCategory: "Catégorie", successFilename: "Fichier",
+      goToResources: "Voir mes ressources", createAnother: "Créer une autre ressource",
+      errorFormat: "Format non accepté. Utilisez : jpg, png, webp, gif, mp4, webm.",
+      errorSize: "Fichier trop volumineux. Maximum : 200 Mo.",
+      errorEmpty: "Le fichier est vide.",
+      errorCategory: "Catégorie invalide.",
+      errorAuth: "Session expirée. Veuillez vous reconnecter.",
+      errorServer: "Erreur serveur. Veuillez réessayer.",
+      errorNetwork: "Impossible de contacter le serveur.",
     },
     en: {
-      title: "Create a resource",
-      back: "← Back",
-      description: "Description",
-      descriptionHint: "Describe your resource in a few words.",
-      category: "Category",
-      selectCategory: "Select a category",
-      file: "File (image or video)",
-      fileHint: "Accepted formats: jpg, png, webp, gif, mp4, webm. Max 200 MB.",
+      title: "Create a resource", back: "← Back",
+      description: "Description", descriptionHint: "Describe your resource in a few words.",
+      category: "Category", selectCategory: "Select a category",
+      file: "File (image or video)", fileHint: "Formats: jpg, png, webp, gif, mp4, webm. Max 200 MB.",
       restreint: "Restricted content (members only)",
-      submit: "Submit for review",
-      saveDraft: "Save as draft",
-      required: "Required field",
-      fileRequired: "Please select a file.",
-      success: "Resource submitted for review!",
-      error: "Submission error.",
-      loginRequired: "You must be logged in to create a resource.",
+      submit: "Submit for review", uploading: "Uploading...",
+      required: "Required field", fileRequired: "Please select a file.",
+      loginRequired: "You must be logged in.",
+      successTitle: "Resource submitted successfully!",
+      successPending: "Your resource is pending moderation.",
+      successType: "Type", successCategory: "Category", successFilename: "File",
+      goToResources: "View my resources", createAnother: "Create another resource",
+      errorFormat: "Format not accepted. Use: jpg, png, webp, gif, mp4, webm.",
+      errorSize: "File too large. Maximum: 200 MB.",
+      errorEmpty: "The file is empty.",
+      errorCategory: "Invalid category.",
+      errorAuth: "Session expired. Please log in again.",
+      errorServer: "Server error. Please try again.",
+      errorNetwork: "Cannot reach the server.",
     },
   }[language];
 
   useEffect(() => {
-    if (!token) {
-      alert(t.loginRequired);
-      navigate("/login");
-      return;
-    }
+    if (!token) { navigate("/login"); return; }
     fetch(`${API}/categories`, { headers: { Accept: "application/ld+json" } })
       .then((r) => r.json())
       .then((data) => setCategories(data["member"] || data["hydra:member"] || []))
@@ -84,29 +81,35 @@ export default function CreateResource() {
     const f = e.target.files[0];
     if (!f) return;
     setFile(f);
-    if (f.type.startsWith("image/")) {
-      setPreview(URL.createObjectURL(f));
-    } else {
-      setPreview(null);
-    }
+    setPreview(f.type.startsWith("image/") ? URL.createObjectURL(f) : null);
     if (errors.file) setErrors({ ...errors, file: null });
   };
 
-  const validate = () => {
-    const newErrors = {};
-    if (!formData.description.trim()) newErrors.description = t.required;
-    if (!formData.categoryId) newErrors.categoryId = t.required;
-    if (!file) newErrors.file = t.fileRequired;
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  const validateFile = (f) => {
+    if (!f) return t.fileRequired;
+    if (f.size === 0) return t.errorEmpty;
+    const allowed = ["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"];
+    if (!allowed.includes(f.type)) return t.errorFormat;
+    if (f.size > 200 * 1024 * 1024) return t.errorSize;
+    return null;
   };
 
-  const handleSubmit = async (e, draft = false) => {
-    e.preventDefault();
+  const validate = () => {
+    const e = {};
+    if (!formData.description.trim()) e.description = t.required;
+    if (!formData.categoryId) e.categoryId = t.required;
+    const fe = validateFile(file);
+    if (fe) e.file = fe;
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const handleSubmit = async (ev) => {
+    ev.preventDefault();
     if (!validate()) return;
     setLoading(true);
     setSubmitError("");
-
+    setSubmitSuccess(null);
     try {
       const fd = new FormData();
       fd.append("file", file);
@@ -114,29 +117,32 @@ export default function CreateResource() {
       fd.append("category_id", formData.categoryId);
       fd.append("restreint", formData.restreint ? "1" : "0");
 
-      console.log("Uploading to:", `${API}/resources/upload`);
-      console.log("Token:", token ? "present" : "missing");
-      console.log("File:", file?.name, file?.size, file?.type);
-      console.log("Category:", formData.categoryId);
-
       const res = await fetch(`${API}/resources/upload`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: fd,
       });
 
-      console.log("Response status:", res.status);
-      const data = await res.json();
-      console.log("Response data:", data);
+      const ct = res.headers.get("content-type") || "";
+      if (!ct.includes("application/json")) { setSubmitError(t.errorServer); return; }
 
+      const data = await res.json();
       if (res.ok) {
-        navigate("/my-resources");
+        setSubmitSuccess(data.resource);
+        setFormData({ description: "", categoryId: "", restreint: false });
+        setFile(null);
+        setPreview(null);
+      } else if (res.status === 401) {
+        setSubmitError(t.errorAuth);
       } else {
-        setSubmitError(data.error || t.error);
+        const msg = data.error || "";
+        if (msg.includes("type") || msg.includes("MIME") || msg.includes("format")) setSubmitError(t.errorFormat);
+        else if (msg.includes("large") || msg.includes("size")) setSubmitError(t.errorSize);
+        else if (msg.includes("category")) setSubmitError(t.errorCategory);
+        else setSubmitError(msg || t.errorServer);
       }
     } catch (err) {
-      console.error("Upload error:", err);
-      setSubmitError(t.error);
+      setSubmitError(err.message?.includes("fetch") ? t.errorNetwork : t.errorServer);
     } finally {
       setLoading(false);
     }
@@ -147,7 +153,6 @@ export default function CreateResource() {
       <header className="navbar">
         <div className="logo">(Re)Sources Relationnelles</div>
         <div className="nav-buttons">
-          <a href="/">{language === "fr" ? "Accueil" : "Home"}</a>
           <a href="/account">{language === "fr" ? "Mon compte" : "My account"}</a>
           <div className={`switch ${language === "en" ? "active" : ""}`}
                onClick={() => setLanguage(language === "fr" ? "en" : "fr")}>
@@ -161,84 +166,108 @@ export default function CreateResource() {
         <button className="resource-back" onClick={() => navigate(-1)}>{t.back}</button>
         <h1 className="create-title">{t.title}</h1>
 
-        {submitError && <div className="alert-error" role="alert">{submitError}</div>}
-
-        <form className="create-form" onSubmit={handleSubmit} noValidate aria-label={t.title}>
-
-          {/* DESCRIPTION */}
-          <div className="form-group">
-            <label htmlFor="description">{t.description} *</label>
-            <textarea
-              id="description"
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              className={errors.description ? "error" : ""}
-              rows={3}
-              aria-describedby="description-hint"
-              aria-required="true"
-            />
-            <small id="description-hint">{t.descriptionHint}</small>
-            {errors.description && <span className="error-text" role="alert">{errors.description}</span>}
+        {/* ÉCRAN SUCCÈS */}
+        {submitSuccess && (
+          <div className="upload-success" role="status" aria-live="polite">
+            <div className="upload-success-icon">✓</div>
+            <h2 className="upload-success-title">{t.successTitle}</h2>
+            <p className="upload-success-pending">{t.successPending}</p>
+            <div className="upload-success-details">
+              <div className="upload-detail-row">
+                <span className="upload-detail-key">{t.successType}</span>
+                <span className="upload-detail-val">{submitSuccess.type}</span>
+              </div>
+              <div className="upload-detail-row">
+                <span className="upload-detail-key">{t.successCategory}</span>
+                <span className="upload-detail-val">{submitSuccess.category}</span>
+              </div>
+              <div className="upload-detail-row">
+                <span className="upload-detail-key">{t.successFilename}</span>
+                <span className="upload-detail-val">{submitSuccess.filename}</span>
+              </div>
+            </div>
+            <div className="upload-success-actions">
+              <button className="btn-primary" onClick={() => navigate("/my-resources")}>
+                {t.goToResources}
+              </button>
+              <button className="btn-secondary-link" onClick={() => setSubmitSuccess(null)}>
+                {t.createAnother}
+              </button>
+            </div>
           </div>
+        )}
 
-          {/* CATÉGORIE */}
-          <div className="form-group">
-            <label htmlFor="categoryId">{t.category} *</label>
-            <select
-              id="categoryId"
-              name="categoryId"
-              value={formData.categoryId}
-              onChange={handleChange}
-              className={errors.categoryId ? "error" : ""}
-              aria-required="true"
-            >
-              <option value="">{t.selectCategory}</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
-            {errors.categoryId && <span className="error-text" role="alert">{errors.categoryId}</span>}
-          </div>
+        {/* FORMULAIRE */}
+        {!submitSuccess && (
+          <form className="create-form" onSubmit={handleSubmit} noValidate aria-label={t.title}>
 
-          {/* FICHIER */}
-          <div className="form-group">
-            <label htmlFor="file">{t.file} *</label>
-            <input
-              id="file"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
-              onChange={handleFile}
-              className={`file-input ${errors.file ? "error" : ""}`}
-              aria-describedby="file-hint"
-              aria-required="true"
-            />
-            <small id="file-hint">{t.fileHint}</small>
-            {errors.file && <span className="error-text" role="alert">{errors.file}</span>}
-            {preview && <img src={preview} alt="Aperçu" className="file-preview" />}
-            {file && !preview && <p className="file-name">📎 {file.name}</p>}
-          </div>
+            {submitError && (
+              <div className="alert-error" role="alert">{submitError}</div>
+            )}
 
-          {/* RESTREINT */}
-          <div className="form-group checkbox-group">
-            <label>
-              <input
-                type="checkbox"
-                name="restreint"
-                checked={formData.restreint}
-                onChange={handleChange}
+            {/* DESCRIPTION */}
+            <div className="form-group">
+              <label htmlFor="description">{t.description} *</label>
+              <textarea
+                id="description" name="description"
+                value={formData.description} onChange={handleChange}
+                className={errors.description ? "error" : ""}
+                rows={3} aria-describedby="desc-hint" aria-required="true"
               />
-              <span>{t.restreint}</span>
-            </label>
-          </div>
+              <small id="desc-hint">{t.descriptionHint}</small>
+              {errors.description && <span className="error-text" role="alert">{errors.description}</span>}
+            </div>
 
-          {/* BOUTONS */}
-          <div className="create-actions">
-            <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? "..." : t.submit}
-            </button>
-          </div>
-        </form>
+            {/* CATÉGORIE */}
+            <div className="form-group">
+              <label htmlFor="categoryId">{t.category} *</label>
+              <select
+                id="categoryId" name="categoryId"
+                value={formData.categoryId} onChange={handleChange}
+                className={errors.categoryId ? "error" : ""} aria-required="true"
+              >
+                <option value="">{t.selectCategory}</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+              {errors.categoryId && <span className="error-text" role="alert">{errors.categoryId}</span>}
+            </div>
+
+            {/* FICHIER */}
+            <div className="form-group">
+              <label htmlFor="file">{t.file} *</label>
+              <input
+                id="file" type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+                onChange={handleFile}
+                className={`file-input ${errors.file ? "error" : ""}`}
+                aria-describedby="file-hint" aria-required="true"
+              />
+              <small id="file-hint">{t.fileHint}</small>
+              {errors.file && <span className="error-text" role="alert">{errors.file}</span>}
+              {preview && <img src={preview} alt="Aperçu" className="file-preview" />}
+              {file && !preview && <p className="file-name">📎 {file.name} ({(file.size / 1024 / 1024).toFixed(1)} Mo)</p>}
+            </div>
+
+            {/* RESTREINT */}
+            <div className="form-group checkbox-group">
+              <label>
+                <input type="checkbox" name="restreint"
+                  checked={formData.restreint} onChange={handleChange} />
+                <span>{t.restreint}</span>
+              </label>
+            </div>
+
+            {/* SUBMIT */}
+            <div className="create-actions">
+              <button type="submit" className="btn-primary" disabled={loading}>
+                {loading ? t.uploading : t.submit}
+              </button>
+            </div>
+
+          </form>
+        )}
       </main>
 
       <footer className="footer">

@@ -8,12 +8,13 @@ const API = "http://localhost:8000/api";
 export default function ModeratorDashboard() {
   const navigate = useNavigate();
   const [language, setLanguage] = useState("fr");
-  const [tab, setTab] = useState("resources"); // resources | comments | users
+  const [tab, setTab] = useState("resources");
   const [resources, setResources] = useState([]);
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [refuseModal, setRefuseModal] = useState(null); // { type, id }
+  const [refuseModal, setRefuseModal] = useState(null);
   const [refuseReason, setRefuseReason] = useState("");
+  const [pendingTotal, setPendingTotal] = useState(0);
 
   const token = localStorage.getItem("token");
 
@@ -67,8 +68,11 @@ export default function ModeratorDashboard() {
       fetch(`${API}/moderation/resources`, { headers }),
       fetch(`${API}/moderation/comments`, { headers }),
     ]);
-    setResources(await resRes.json());
-    setComments(await comRes.json());
+    const resData = await resRes.json();
+    const comData = await comRes.json();
+    setResources(resData);
+    setComments(comData);
+    setPendingTotal((resData.length || 0) + (comData.length || 0));
     setLoading(false);
   };
 
@@ -106,8 +110,12 @@ export default function ModeratorDashboard() {
       <header className="navbar">
         <div className="logo">(Re)Sources Relationnelles</div>
         <div className="nav-buttons">
-          <a href="/">{language === "fr" ? "Accueil" : "Home"}</a>
           <a href="/account">{language === "fr" ? "Mon compte" : "My account"}</a>
+          {pendingTotal > 0 && (
+            <span className="moderation-badge" aria-label={`${pendingTotal} éléments en attente`}>
+              {pendingTotal}
+            </span>
+          )}
           <div className={`switch ${language === "en" ? "active" : ""}`}
                onClick={() => setLanguage(language === "fr" ? "en" : "fr")}>
             <div className="circle"></div>
