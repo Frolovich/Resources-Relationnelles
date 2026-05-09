@@ -16,6 +16,7 @@ export default function ResourcePage() {
   const [comment, setComment] = useState("");
   const [commentSent, setCommentSent] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
   const [progress, setProgress] = useState(0);
   const [exploited, setExploited] = useState(false);
 
@@ -31,6 +32,8 @@ export default function ResourcePage() {
       loginBtn: "Se connecter",
       addFavorite: "♡ Favoris",
       removeFavorite: "♥ Favoris",
+      save: "🔖 Sauvegarder",
+      saved: "🔖 Sauvegardé",
       exploited: "✓ Exploitée",
       markExploited: "Marquer comme exploitée",
       progress: "Ma progression",
@@ -54,6 +57,8 @@ export default function ResourcePage() {
       loginBtn: "Log in",
       addFavorite: "♡ Favorite",
       removeFavorite: "♥ Favorite",
+      save: "🔖 Save",
+      saved: "🔖 Saved",
       exploited: "✓ Exploited",
       markExploited: "Mark as exploited",
       progress: "My progress",
@@ -98,7 +103,18 @@ export default function ResourcePage() {
 
       fetch(`${API}/user-resources/${id}/progress`, { headers: { Authorization: `Bearer ${token}` } })
         .then((r) => r.json())
-        .then((p) => { setProgress(p.progress ?? 0); setExploited(p.exploited ?? false); });
+        .then((p) => {
+          setProgress(p.progress ?? 0);
+          setExploited(p.exploited ?? false);
+          setIsSaved((p.progress ?? 0) > 0); // Considéré comme sauvegardé si progression > 0
+        });
+
+      // Marquer automatiquement comme "vu" (progress minimal)
+      fetch(`${API}/user-resources/${id}/progress`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ progress: 1 }), // Au moins 1% = vu
+      }).catch(() => {});
     }
   }, [id]);
 
@@ -142,6 +158,17 @@ export default function ResourcePage() {
     });
     setComment("");
     setCommentSent(true);
+  };
+
+  const toggleSave = async () => {
+    if (!token) return navigate("/login");
+    const newVal = !isSaved;
+    setIsSaved(newVal);
+    await fetch(`${API}/user-resources/${id}/progress`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ progress: newVal ? 50 : 0 }),
+    });
   };
 
   const handleShare = () => {
