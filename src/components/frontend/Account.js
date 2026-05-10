@@ -68,6 +68,7 @@ export default function Account() {
   const [user, setUser] = useState(null);
   const [resources, setResources] = useState([]);
   const [favorites, setFavorites] = useState([]);
+  const [publicResources, setPublicResources] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showProfile, setShowProfile] = useState(false);
@@ -166,12 +167,14 @@ export default function Account() {
       fetch(`${API}/me`, { headers }).then((r) => r.json()),
       fetch(`${API}/my-resources`, { headers }).then((r) => r.json()).catch(() => []),
       fetch(`${API}/favorites`, { headers }).then((r) => r.json()).catch(() => []),
+      fetch(`${API}/public/resources`, { headers }).then((r) => r.json()).catch(() => []),
     ])
-      .then(([userData, resData, favsData]) => {
+      .then(([userData, resData, favsData, publicData]) => {
         if (userData.email) setUser(userData);
         else setError(t.errorLoad);
         setResources(Array.isArray(resData) ? resData : []);
         setFavorites(Array.isArray(favsData) ? favsData : []);
+        setPublicResources(Array.isArray(publicData) ? publicData : []);
       })
       .catch(() => setError(t.errorLoad))
       .finally(() => setLoading(false));
@@ -301,6 +304,9 @@ export default function Account() {
           )}
           {user && (highestRole === "ROLE_ADMIN" || highestRole === "ROLE_SUPER_ADMIN") && (
             <a href="/admin" className="nav-role-link">{t.admin}</a>
+          )}
+          {user && highestRole === "ROLE_SUPER_ADMIN" && (
+            <a href="/super-admin" className="nav-role-link">Super Admin</a>
           )}
 
           <button className="btn-logout" onClick={handleLogout}>{t.logout}</button>
@@ -447,6 +453,20 @@ export default function Account() {
                   </div>
               }
             </div>
+
+            {/* FIL D'ACTUALITÉ — ressources publiques */}
+            {publicResources.length > 0 && (
+              <div className="account-section">
+                <div className="account-section-header">
+                  <span className="account-section-title">
+                    {language === "fr" ? "FIL D'ACTUALITÉ" : "FEED"}
+                  </span>
+                </div>
+                <div className="account-resources-grid">
+                  {publicResources.map((r) => <ResourceCard key={`pub-${r.id}`} r={r} />)}
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>

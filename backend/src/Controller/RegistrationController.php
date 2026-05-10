@@ -32,9 +32,9 @@ class RegistrationController extends AbstractController
             ], Response::HTTP_BAD_REQUEST);
         }
 
-        // Verify reCAPTCHA token (skip in dev environment)
+        // Verify reCAPTCHA token (skip in dev/test environment)
         $appEnv = $_ENV['APP_ENV'] ?? 'dev';
-        if ($appEnv !== 'dev') {
+        if ($appEnv !== 'dev' && $appEnv !== 'test') {
             $captchaToken = $data['captchaToken'] ?? null;
             if (!$captchaToken) {
                 return $this->json(['error' => 'CAPTCHA token is missing.'], Response::HTTP_BAD_REQUEST);

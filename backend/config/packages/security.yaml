@@ -46,6 +46,7 @@ security:
         # Citoyen connecté
         - { path: ^/api/me,              roles: IS_AUTHENTICATED_FULLY }
         - { path: ^/api/my-resources,    roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/api/comment/create,  roles: ROLE_USER }
         - { path: ^/api/resources/upload, roles: ROLE_USER }
         - { path: ^/api/favorites,       roles: ROLE_USER }
         - { path: ^/api/comments,        roles: ROLE_USER, methods: [POST] }

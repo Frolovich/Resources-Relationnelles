@@ -126,4 +126,97 @@ class AdminController extends AbstractController
             'Content-Disposition' => 'attachment; filename="stats_export.csv"',
         ]);
     }
+
+    // DELETE /api/admin/users/{id} — supprimer un utilisateur
+    #[Route('/users/{id}', name: 'api_admin_delete_user', methods: ['DELETE'])]
+    public function deleteUser(
+        string $id,
+        UserRepository $userRepository,
+        EntityManagerInterface $em
+    ): JsonResponse {
+        $user = $userRepository->find($id);
+        if (!$user) {
+            return $this->json(['error' => 'User not found.'], Response::HTTP_NOT_FOUND);
+        }
+
+        // Suppression logique
+        $user->setDeletedAt(new \DateTime());
+        $user->setStatus(false);
+        $em->flush();
+
+        return $this->json(['message' => 'User deleted.']);
+    }
+
+    // DELETE /api/admin/resources/{id} — supprimer une ressource
+    #[Route('/resources/{id}', name: 'api_admin_delete_resource', methods: ['DELETE'])]
+    public function deleteResource(
+        int $id,
+        ResourceRepository $resourceRepository,
+        EntityManagerInterface $em
+    ): JsonResponse {
+        $resource = $resourceRepository->find($id);
+        if (!$resource) {
+            return $this->json(['error' => 'Resource not found.'], Response::HTTP_NOT_FOUND);
+        }
+
+        $em->remove($resource);
+        $em->flush();
+
+        return $this->json(['message' => 'Resource deleted permanently.']);
+    }
+
+    // PATCH /api/admin/resources/{id}/category — changer la catégorie
+    #[Route('/resources/{id}/category', name: 'api_admin_change_category', methods: ['PATCH'])]
+    public function changeCategory(
+        int $id,
+        Request $request,
+        ResourceRepository $resourceRepository,
+        CategoryRepository $categoryRepository,
+        EntityManagerInterface $em
+    ): JsonResponse {
+        $resource = $resourceRepository->find($id);
+        if (!$resource) {
+            return $this->json(['error' => 'Resource not found.'], Response::HTTP_NOT_FOUND);
+        }
+
+        $data = json_decode($request->getContent(), true);
+        $categoryId = $data['categoryId'] ?? null;
+
+        if (!$categoryId) {
+            return $this->json(['error' => 'categoryId is required.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $category = $categoryRepository->find($categoryId);
+        if (!$category) {
+            return $this->json(['error' => 'Category not found.'], Response::HTTP_NOT_FOUND);
+        }
+
+        $resource->setCategory($category);
+        $em->flush();
+
+        return $this->json(['message' => 'Category updated.', 'category' => $category->getName()]);
+    }
+
+    // GET /api/admin/resources — liste de toutes les ressources avec stats
+    #[Route('/resources', name: 'api_admin_resources_list', methods: ['GET'])]
+    public function resourcesList(ResourceRepository $resourceRepository): JsonResponse
+    {
+        $resources = $resourceRepository->findBy([], ['dateCreation' => 'DESC']);
+
+        $data = array_map(fn($r) => [
+            'id'          => $r->getId(),
+            'description' => $r->getDescription(),
+            'type'        => $r->getType()?->value,
+            'status'      => $r->getStatus()?->value,
+            'category'    => $r->getCategory()?->getName(),
+            'categoryId'  => $r->getCategory()?->getId(),
+            'author'      => $r->getUser()?->getEmail(),
+            'favori'      => $r->getFavori(),
+            'saved'       => $r->getSaved(),
+            'views'       => $r->getStatistique()?->getViews() ?? 0,
+            'dateCreation'=> $r->getDateCreation()?->format('Y-m-d'),
+        ], $resources);
+
+        return $this->json($data);
+    }
 }

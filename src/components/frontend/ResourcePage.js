@@ -151,7 +151,7 @@ export default function ResourcePage() {
   const handleComment = async (e) => {
     e.preventDefault();
     if (!token || !comment.trim()) return;
-    await fetch(`${API}/comments`, {
+    await fetch(`${API}/comment/create`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ content: comment, resource: `/api/resources/${id}` }),
